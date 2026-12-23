@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a24">
+  <title>COMPASS SEXTANT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell" aria-label="1202 Compass Sextant game">
+    <div class="game-frame">
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="Nautical navigation game canvas">
+        Your browser does not support HTML5 Canvas.
+      </canvas>
+
+      <section id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
+        <div class="loading-mark" aria-hidden="true">
+          <span class="loading-ring"></span>
+          <span class="loading-needle"></span>
+        </div>
+        <p class="loading-title">COMPASS SEXTANT</p>
+        <p class="loading-subtitle">Charting the northern passage</p>
+        <div class="loading-track"><span></span></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

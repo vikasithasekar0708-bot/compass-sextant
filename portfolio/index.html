@@ -1,0 +1,401 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vikasitha | Portfolio</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: #0b0f19;
+            color: white;
+        }
+
+        /* Navbar */
+        header {
+            background: #111827;
+            padding: 22px 8%;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 28px;
+            color: #00d4ff;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 25px;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: white;
+        }
+
+        nav a:hover {
+            color: #00d4ff;
+        }
+
+        /* Home */
+        .home {
+            min-height: 90vh;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 70px 10%;
+            gap: 40px;
+        }
+
+        .home h3 {
+            font-size: 25px;
+        }
+
+        .home h1 {
+            font-size: 55px;
+            color: #00d4ff;
+            margin: 15px 0;
+        }
+
+        .home h2 {
+            font-size: 25px;
+        }
+
+        .home p {
+            line-height: 1.8;
+            color: #cbd5e1;
+            margin: 20px 0;
+            max-width: 550px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #00d4ff;
+            color: #0b0f19;
+            padding: 13px 25px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            background: white;
+        }
+
+        .profile {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00d4ff, #6c63ff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 75px;
+            font-weight: bold;
+            color: #0b0f19;
+            box-shadow: 0 0 40px #00d4ff55;
+            flex-shrink: 0;
+        }
+
+        /* Common Sections */
+        section {
+            padding: 80px 10%;
+        }
+
+        .heading {
+            text-align: center;
+            font-size: 35px;
+            margin-bottom: 40px;
+        }
+
+        .heading span {
+            color: #00d4ff;
+        }
+
+        /* About */
+        .about {
+            background: #111827;
+        }
+
+        .about p {
+            text-align: center;
+            line-height: 2;
+            color: #cbd5e1;
+            font-size: 17px;
+        }
+
+        /* Education */
+        .education-box {
+            background: #111827;
+            padding: 30px;
+            border-left: 4px solid #00d4ff;
+            border-radius: 12px;
+            max-width: 600px;
+            margin: auto;
+            line-height: 2;
+        }
+
+        /* Skills */
+        .skills {
+            background: #111827;
+        }
+
+        .skill-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .skill-box {
+            background: #1e293b;
+            padding: 25px 45px;
+            border: 1px solid #00d4ff;
+            border-radius: 12px;
+            font-size: 20px;
+            transition: 0.3s;
+        }
+
+        .skill-box:hover {
+            background: #00d4ff;
+            color: #0b0f19;
+            transform: translateY(-8px);
+        }
+
+        /* Interests */
+        .interest-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 25px;
+        }
+
+        .interest-box {
+            background: #111827;
+            padding: 30px;
+            width: 280px;
+            border-radius: 15px;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .interest-box h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+        }
+
+        .interest-box p {
+            line-height: 1.7;
+            color: #cbd5e1;
+        }
+
+        .interest-box:hover {
+            transform: translateY(-8px);
+        }
+
+        /* Contact */
+        .contact {
+            background: #111827;
+        }
+
+        .contact-box {
+            max-width: 550px;
+            margin: auto;
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 15px;
+            line-height: 2.5;
+        }
+
+        .contact-box a {
+            color: #00d4ff;
+            text-decoration: none;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 25px;
+            background: #080c14;
+            color: #cbd5e1;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            nav {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            nav ul {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 15px;
+            }
+
+            .home {
+                flex-direction: column-reverse;
+                text-align: center;
+            }
+
+            .home h1 {
+                font-size: 40px;
+            }
+
+            .profile {
+                width: 190px;
+                height: 190px;
+                font-size: 55px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <nav>
+            <h2 class="logo">Vikasitha.</h2>
+
+            <ul>
+                <li><a href="#home">Home</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="#education">Education</a></li>
+                <li><a href="#skills">Skills</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section class="home" id="home">
+
+        <div>
+            <h3>Hello, I'm</h3>
+            <h1>Vikasitha C</h1>
+            <h2>B.Sc AI & ML Student</h2>
+
+            <p>
+                Passionate about Web Development,
+                Artificial Intelligence and Machine Learning.
+                I love learning new technologies and
+                building creative projects.
+            </p>
+
+            <a href="#contact" class="btn">Contact Me</a>
+            <a href="resume.pdf" download class="btn">Download Resume</a>
+        </div>
+
+        <div class="profile">VC</div>
+
+    </section>
+
+    <section class="about" id="about">
+
+        <h2 class="heading">About <span>Me</span></h2>
+
+        <p>
+            I am Vikasitha C, a B.Sc Artificial Intelligence
+            and Machine Learning student at KPR College of
+            Arts and Science, Coimbatore.
+
+            I am interested in Web Development, AI and
+            Machine Learning. I am a quick learner and
+            always interested in improving my technical skills.
+        </p>
+
+    </section>
+
+    <section class="education" id="education">
+
+        <h2 class="heading">My <span>Education</span></h2>
+
+        <div class="education-box">
+            <h3>B.Sc Artificial Intelligence and Machine Learning</h3>
+            <h4>KPR College of Arts and Science</h4>
+            <p>2025 - 2028</p>
+        </div>
+
+    </section>
+
+    <section class="skills" id="skills">
+
+        <h2 class="heading">Technical <span>Skills</span></h2>
+
+        <div class="skill-container">
+            <div class="skill-box">Python</div>
+            <div class="skill-box">C++</div>
+            <div class="skill-box">Java</div>
+            <div class="skill-box">HTML</div>
+            <div class="skill-box">CSS</div>
+        </div>
+
+    </section>
+
+    <section class="interests">
+
+        <h2 class="heading">Areas of <span>Interest</span></h2>
+
+        <div class="interest-container">
+
+            <div class="interest-box">
+                <h3>Web Development</h3>
+                <p>Creating attractive and user-friendly websites.</p>
+            </div>
+
+            <div class="interest-box">
+                <h3>Artificial Intelligence</h3>
+                <p>Exploring intelligent technologies and applications.</p>
+            </div>
+
+            <div class="interest-box">
+                <h3>Machine Learning</h3>
+                <p>Learning data-driven models and smart systems.</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="contact" id="contact">
+
+        <h2 class="heading">Contact <span>Me</span></h2>
+
+        <div class="contact-box">
+            <p><strong>Name:</strong> Vikasitha C</p>
+            <p><strong>Phone:</strong> 7548810708</p>
+            <p><strong>Email:</strong>
+                <a href="mailto:vikasithasekar0708@gmail.com">
+                    vikasithasekar0708@gmail.com
+                </a>
+            </p>
+            <p><strong>Location:</strong> Coimbatore, Tamil Nadu</p>
+            <p><strong>Languages:</strong> Tamil, English</p>
+        </div>
+
+    </section>
+
+    <footer>
+        <p>© 2026 Vikasitha C | All Rights Reserved</p>
+    </footer>
+
+</body>
+</html>
