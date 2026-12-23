@@ -5,7 +5,11 @@ const CANVAS_HEIGHT = 720;
 
 const GameState = Object.freeze({
   LOADING: 'loading',
-  READY: 'ready',
+  MENU: 'menu',
+  PLAYING: 'playing',
+  LEVEL_SELECT: 'level_select',
+  HOW_TO_PLAY: 'how_to_play',
+  SETTINGS: 'settings',
   PAUSED: 'paused'
 });
 
@@ -155,21 +159,121 @@ class Game {
     this.drawer = new CanvasDrawing(this.ctx);
     this.lastTime = 0;
     this.elapsed = 0;
+    this.selectedLevel = 1;
 
     this.loadingScreen = document.getElementById('loadingScreen');
+    this.mainMenu = document.getElementById('mainMenu');
+    this.menuPanel = document.getElementById('menuPanel');
+    this.panelTitle = document.getElementById('panelTitle');
+    this.panelContent = document.getElementById('panelContent');
   }
 
   init() {
     window.addEventListener('resize', () => this.resizeCanvasDisplay());
     this.resizeCanvasDisplay();
+    this.bindMenuActions();
 
     this.state = GameState.LOADING;
     requestAnimationFrame((time) => this.loop(time));
 
     window.setTimeout(() => {
-      this.state = GameState.READY;
+      this.state = GameState.MENU;
       this.loadingScreen?.classList.add('is-hidden');
+      this.mainMenu?.classList.remove('is-hidden');
     }, 900);
+  }
+
+  bindMenuActions() {
+    this.mainMenu?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+
+      switch (button.dataset.action) {
+        case 'start':
+          this.startGame();
+          break;
+        case 'levels':
+          this.openPanel(GameState.LEVEL_SELECT, 'Level Select', this.getLevelContent());
+          break;
+        case 'help':
+          this.openPanel(GameState.HOW_TO_PLAY, 'How to Play', this.getHelpContent());
+          break;
+        case 'settings':
+          this.openPanel(GameState.SETTINGS, 'Settings', this.getSettingsContent());
+          break;
+      }
+    });
+
+    this.menuPanel?.addEventListener('click', (event) => {
+      const action = event.target.closest('[data-action]')?.dataset.action;
+
+      if (action === 'back') {
+        this.closePanel();
+      }
+
+      const level = event.target.closest('[data-level]');
+      if (level) {
+        this.selectedLevel = Number(level.dataset.level);
+        this.startGame();
+      }
+    });
+  }
+
+  getLevelContent() {
+    return `
+      <p>Choose a passage to begin your voyage.</p>
+      <div class="level-grid">
+        <button class="level-option" type="button" data-level="1"><strong>I</strong><br>Calm Sea</button>
+        <button class="level-option" type="button" data-level="2"><strong>II</strong><br>Fog Bank</button>
+        <button class="level-option" type="button" data-level="3"><strong>III</strong><br>Northern Reach</button>
+      </div>`;
+  }
+
+  getHelpContent() {
+    return `
+      <p>Use the arrow keys or W, A, S, and D to navigate. Follow the compass, observe your charts, and reach each destination safely.</p>
+      <p><strong>Esc</strong> pauses or closes an open menu.</p>`;
+  }
+
+  getSettingsContent() {
+    return `
+      <label class="setting-row">
+        <span>Sound Effects</span>
+        <input type="checkbox" checked aria-label="Sound effects">
+      </label>
+      <label class="setting-row">
+        <span>Music</span>
+        <input type="checkbox" checked aria-label="Music">
+      </label>
+      <label class="setting-row">
+        <span>Reduced Motion</span>
+        <input id="reducedMotionSetting" type="checkbox" aria-label="Reduced motion">
+      </label>`;
+  }
+
+  openPanel(state, title, content) {
+    this.state = state;
+    if (this.panelTitle) this.panelTitle.textContent = title;
+    if (this.panelContent) this.panelContent.innerHTML = content;
+    this.menuPanel?.classList.remove('is-hidden');
+    this.menuPanel?.querySelector('button')?.focus();
+
+    const reducedMotionSetting = document.getElementById('reducedMotionSetting');
+    reducedMotionSetting?.addEventListener('change', (event) => {
+      document.documentElement.classList.toggle('reduce-motion', event.target.checked);
+    });
+  }
+
+  closePanel() {
+    this.menuPanel?.classList.add('is-hidden');
+    this.state = GameState.MENU;
+    this.mainMenu?.querySelector('[data-action="start"]')?.focus();
+  }
+
+  startGame() {
+    this.menuPanel?.classList.add('is-hidden');
+    this.mainMenu?.classList.add('is-hidden');
+    this.state = GameState.PLAYING;
   }
 
   resizeCanvasDisplay() {
@@ -204,10 +308,14 @@ class Game {
 
   update(deltaTime) {
     if (this.input.wasPressed('Escape')) {
-      if (this.state === GameState.READY) {
+      if ([GameState.LEVEL_SELECT, GameState.HOW_TO_PLAY, GameState.SETTINGS].includes(this.state)) {
+        this.closePanel();
+      } else if (this.state === GameState.PLAYING) {
         this.state = GameState.PAUSED;
       } else if (this.state === GameState.PAUSED) {
-        this.state = GameState.READY;
+        this.state = GameState.PLAYING;
+      } else if (this.state === GameState.MENU) {
+        // The main menu is already the root screen.
       }
     }
 
@@ -252,6 +360,12 @@ class Game {
         color: '#e2dfbe'
       });
     }
+  }
+
+  showMenu() {
+    this.menuPanel?.classList.add('is-hidden');
+    this.mainMenu?.classList.remove('is-hidden');
+    this.state = GameState.MENU;
   }
 }
 
