@@ -382,6 +382,286 @@ class OceanEnvironment {
   }
 }
 
+class NauticalChart {
+  constructor(context) {
+    this.ctx = context;
+    this.width = CANVAS_WIDTH;
+    this.height = CANVAS_HEIGHT;
+    this.margin = { left: 82, right: 82, top: 58, bottom: 64 };
+
+    this.layouts = {
+      1: {
+        name: 'CHART I · THE CALM SEA',
+        coordinates: '64° 18′ N  /  018° 42′ W',
+        ship: { lon: 18, lat: 72 },
+        target: { lon: 82, lat: 24 },
+        obstacles: [{ lon: 48, lat: 42, radius: 36 }, { lon: 67, lat: 58, radius: 26 }],
+        islands: [
+          [{ x: 12, y: 18 }, { x: 19, y: 12 }, { x: 29, y: 16 }, { x: 24, y: 27 }, { x: 15, y: 30 }],
+          [{ x: 78, y: 68 }, { x: 86, y: 62 }, { x: 92, y: 69 }, { x: 89, y: 79 }, { x: 80, y: 80 }]
+        ],
+        path: [[18, 72], [31, 66], [43, 52], [58, 45], [67, 30], [82, 24]],
+        lane: [[8, 82], [27, 74], [48, 55], [70, 34], [94, 16]],
+        shoals: [{ x: 48, y: 42, rx: 55, ry: 28 }, { x: 67, y: 58, rx: 42, ry: 24 }]
+      },
+      2: {
+        name: 'CHART II · THE NORTHERN REACH',
+        coordinates: '66° 31′ N  /  020° 15′ W',
+        ship: { lon: 14, lat: 62 },
+        target: { lon: 88, lat: 18 },
+        obstacles: [{ lon: 36, lat: 31, radius: 32 }, { lon: 56, lat: 67, radius: 38 }, { lon: 74, lat: 42, radius: 28 }],
+        islands: [
+          [{ x: 20, y: 17 }, { x: 29, y: 12 }, { x: 35, y: 20 }, { x: 31, y: 31 }, { x: 21, y: 27 }],
+          [{ x: 84, y: 61 }, { x: 92, y: 58 }, { x: 96, y: 68 }, { x: 90, y: 75 }, { x: 82, y: 71 }],
+          [{ x: 62, y: 82 }, { x: 69, y: 77 }, { x: 73, y: 84 }, { x: 68, y: 92 }]
+        ],
+        path: [[14, 62], [25, 52], [39, 57], [52, 43], [65, 48], [76, 31], [88, 18]],
+        lane: [[7, 72], [21, 64], [36, 50], [55, 48], [69, 38], [93, 12]],
+        shoals: [{ x: 36, y: 31, rx: 48, ry: 25 }, { x: 56, y: 67, rx: 58, ry: 31 }, { x: 74, y: 42, rx: 44, ry: 22 }]
+      }
+    };
+  }
+
+  getPoint(normalized) {
+    const chartWidth = this.width - this.margin.left - this.margin.right;
+    const chartHeight = this.height - this.margin.top - this.margin.bottom;
+    return {
+      x: this.margin.left + (normalized.lon ?? normalized.x) / 100 * chartWidth,
+      y: this.margin.top + (normalized.lat ?? normalized.y) / 100 * chartHeight
+    };
+  }
+
+  draw(level = 1) {
+    const layout = this.layouts[level] || this.layouts[1];
+    this.ctx.save();
+    this.drawFrame(layout);
+    this.drawGrid(layout);
+    this.drawCardinalMarks();
+    this.drawDepthMarkings();
+    this.drawIslands(layout.islands);
+    this.drawShoals(layout.shoals);
+    this.drawSafeLane(layout.lane);
+    this.drawNavigationPath(layout.path);
+    this.drawEntities(layout);
+    this.drawDecorativeSymbols(layout);
+    this.ctx.restore();
+  }
+
+  drawFrame(layout) {
+    const c = this.ctx;
+    c.save();
+    c.fillStyle = 'rgba(4, 27, 38, 0.42)';
+    c.fillRect(0, 0, this.width, this.height);
+
+    c.strokeStyle = 'rgba(216, 194, 132, 0.38)';
+    c.lineWidth = 2;
+    c.strokeRect(this.margin.left - 18, this.margin.top - 18, this.width - this.margin.left - this.margin.right + 36, this.height - this.margin.top - this.margin.bottom + 36);
+    c.strokeStyle = 'rgba(216, 194, 132, 0.16)';
+    c.lineWidth = 1;
+    c.strokeRect(this.margin.left - 26, this.margin.top - 26, this.width - this.margin.left - this.margin.right + 52, this.height - this.margin.top - this.margin.bottom + 52);
+
+    c.fillStyle = 'rgba(232, 211, 158, 0.78)';
+    c.font = '700 10px Arial, sans-serif';
+    c.textAlign = 'left';
+    c.fillText(layout.name, this.margin.left, 34);
+    c.textAlign = 'right';
+    c.fillText(layout.coordinates, this.width - this.margin.right, 34);
+    c.restore();
+  }
+
+  drawGrid(layout) {
+    const c = this.ctx;
+    c.save();
+    c.strokeStyle = 'rgba(223, 205, 151, 0.20)';
+    c.lineWidth = 1;
+
+    for (let i = 0; i <= 10; i += 1) {
+      const x = this.margin.left + i / 10 * (this.width - this.margin.left - this.margin.right);
+      const y = this.margin.top + i / 10 * (this.height - this.margin.top - this.margin.bottom);
+      c.beginPath(); c.moveTo(x, this.margin.top); c.lineTo(x, this.height - this.margin.bottom); c.stroke();
+      c.beginPath(); c.moveTo(this.margin.left, y); c.lineTo(this.width - this.margin.right, y); c.stroke();
+
+      c.fillStyle = 'rgba(232, 211, 158, 0.52)';
+      c.font = '9px Arial, sans-serif';
+      c.textAlign = 'center';
+      c.fillText(`${String(i * 2).padStart(2, '0')}°`, x, this.margin.top - 7);
+      c.save();
+      c.translate(this.margin.left - 17, y);
+      c.rotate(-Math.PI / 2);
+      c.fillText(`${64 + i * 0.3}`.slice(0, 5) + '°', 0, 0);
+      c.restore();
+    }
+
+    c.textAlign = 'left';
+    c.font = 'italic 9px Georgia, serif';
+    c.fillStyle = 'rgba(232, 211, 158, 0.44)';
+    c.fillText(layout.coordinates, this.margin.left + 8, this.height - 22);
+    c.restore();
+  }
+
+  drawCardinalMarks() {
+    const c = this.ctx;
+    c.save();
+    c.fillStyle = 'rgba(232, 211, 158, 0.82)';
+    c.font = '700 12px Georgia, serif';
+    c.textAlign = 'center';
+    c.fillText('N', this.width / 2, 20);
+    c.fillText('S', this.width / 2, this.height - 12);
+    c.fillText('W', 28, this.height / 2);
+    c.fillText('E', this.width - 28, this.height / 2);
+
+    c.translate(this.width / 2, 46);
+    c.beginPath();
+    c.moveTo(0, -20); c.lineTo(7, 8); c.lineTo(0, 3); c.lineTo(-7, 8); c.closePath();
+    c.fillStyle = 'rgba(216, 194, 132, 0.58)'; c.fill();
+    c.restore();
+  }
+
+  drawDepthMarkings() {
+    const c = this.ctx;
+    c.save();
+    c.fillStyle = 'rgba(215, 204, 164, 0.42)';
+    c.font = 'italic 10px Georgia, serif';
+    c.textAlign = 'center';
+    const labels = [[110, 180, '18'], [245, 320, '24'], [380, 560, '31'], [720, 180, '16'], [850, 520, '38'], [1060, 310, '29']];
+    for (const [x, y, depth] of labels) {
+      c.fillText(depth, x, y);
+      c.fillText('·', x - 17, y);
+      c.fillText('·', x + 17, y);
+    }
+    c.restore();
+  }
+
+  drawIslands(islands) {
+    const c = this.ctx;
+    c.save();
+    for (const island of islands) {
+      c.beginPath();
+      island.forEach((point, index) => {
+        const p = this.getPoint(point);
+        if (index === 0) c.moveTo(p.x, p.y);
+        else c.lineTo(p.x, p.y);
+      });
+      c.closePath();
+      c.fillStyle = 'rgba(218, 198, 137, 0.62)';
+      c.fill();
+      c.strokeStyle = 'rgba(239, 218, 164, 0.82)';
+      c.lineWidth = 2;
+      c.stroke();
+
+      c.beginPath();
+      island.forEach((point, index) => {
+        const p = this.getPoint({ x: point.x + 1.2, y: point.y + 1.2 });
+        if (index === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+      });
+      c.closePath();
+      c.strokeStyle = 'rgba(4, 27, 38, 0.30)';
+      c.lineWidth = 1;
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  drawShoals(shoals) {
+    const c = this.ctx;
+    c.save();
+    for (const shoal of shoals) {
+      const p = this.getPoint({ x: shoal.x, y: shoal.y });
+      c.beginPath();
+      c.ellipse(p.x, p.y, shoal.rx, shoal.ry, -0.2, 0, Math.PI * 2);
+      c.strokeStyle = 'rgba(220, 173, 92, 0.74)';
+      c.fillStyle = 'rgba(196, 139, 68, 0.10)';
+      c.setLineDash([7, 5]);
+      c.fill(); c.stroke();
+      c.setLineDash([]);
+
+      c.fillStyle = 'rgba(235, 198, 115, 0.90)';
+      c.font = '700 13px Arial, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('⚠', p.x, p.y - shoal.ry - 8);
+      c.font = '700 8px Arial, sans-serif';
+      c.fillText('SHOAL', p.x, p.y - shoal.ry + 4);
+    }
+    c.restore();
+  }
+
+  drawSafeLane(lane) {
+    const c = this.ctx;
+    c.save();
+    c.beginPath();
+    lane.forEach((point, index) => {
+      const p = this.getPoint({ lon: point[0], lat: point[1] });
+      if (index === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+    });
+    c.strokeStyle = 'rgba(128, 191, 177, 0.34)';
+    c.lineWidth = 18;
+    c.lineCap = 'round';
+    c.stroke();
+    c.strokeStyle = 'rgba(220, 211, 166, 0.58)';
+    c.lineWidth = 1;
+    c.setLineDash([3, 8]);
+    c.stroke();
+    c.restore();
+  }
+
+  drawNavigationPath(path) {
+    const c = this.ctx;
+    c.save();
+    c.beginPath();
+    path.forEach((point, index) => {
+      const p = this.getPoint({ lon: point[0], lat: point[1] });
+      if (index === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+    });
+    c.strokeStyle = 'rgba(239, 221, 169, 0.82)';
+    c.lineWidth = 1.5;
+    c.setLineDash([5, 9]);
+    c.stroke();
+    c.restore();
+  }
+
+  drawEntities(layout) {
+    const c = this.ctx;
+
+    c.save();
+    const ship = this.getPoint({ lon: layout.ship.lon, lat: layout.ship.lat });
+    c.save();
+    c.translate(ship.x, ship.y);
+    c.rotate(-0.65);
+    c.beginPath(); c.moveTo(0, -18); c.lineTo(9, 12); c.lineTo(0, 8); c.lineTo(-9, 12); c.closePath();
+    c.fillStyle = 'rgba(239, 220, 164, 0.92)'; c.fill();
+    c.strokeStyle = '#071c27'; c.lineWidth = 2; c.stroke();
+    c.restore();
+    c.fillStyle = 'rgba(232, 211, 158, 0.76)'; c.font = '700 8px Arial'; c.textAlign = 'center'; c.fillText('SHIP', ship.x, ship.y + 29);
+
+    const target = this.getPoint({ lon: layout.target.lon, lat: layout.target.lat });
+    c.beginPath(); c.arc(target.x, target.y, 18, 0, Math.PI * 2); c.strokeStyle = 'rgba(239, 220, 164, 0.86)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(target.x - 22, target.y); c.lineTo(target.x + 22, target.y); c.moveTo(target.x, target.y - 22); c.lineTo(target.x, target.y + 22); c.stroke();
+    c.fillStyle = 'rgba(239, 220, 164, 0.82)'; c.font = '700 8px Arial'; c.textAlign = 'center'; c.fillText('TARGET', target.x, target.y + 34);
+    c.restore();
+  }
+
+  drawDecorativeSymbols(layout) {
+    const c = this.ctx;
+    c.save();
+    c.strokeStyle = 'rgba(220, 201, 145, 0.42)';
+    c.fillStyle = 'rgba(220, 201, 145, 0.30)';
+    c.lineWidth = 1;
+
+    const symbols = [[0.20, 0.64], [0.72, 0.18], [0.92, 0.46]];
+    for (const [nx, ny] of symbols) {
+      const x = this.margin.left + nx * (this.width - this.margin.left - this.margin.right);
+      const y = this.margin.top + ny * (this.height - this.margin.top - this.margin.bottom);
+      c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x + 4, y); c.lineTo(x, y + 8); c.lineTo(x - 4, y); c.closePath(); c.fill(); c.stroke();
+    }
+
+    c.font = 'italic 11px Georgia, serif';
+    c.fillStyle = 'rgba(220, 201, 145, 0.48)';
+    c.textAlign = 'left';
+    c.fillText(layout.name.includes('NORTHERN') ? 'Sailing Grounds of Ultima Thule' : 'The Western Passage', this.margin.left + 160, this.height - 48);
+    c.restore();
+  }
+}
+
 class Game {
   constructor(canvas) {
     this.canvas = canvas;
@@ -399,6 +679,7 @@ class Game {
     this.input = new InputManager();
     this.drawer = new CanvasDrawing(this.ctx);
     this.ocean = new OceanEnvironment(this.ctx);
+    this.chart = new NauticalChart(this.ctx);
     this.lastTime = 0;
     this.elapsed = 0;
     this.selectedLevel = 1;
@@ -466,8 +747,7 @@ class Game {
       <p>Choose a passage to begin your voyage.</p>
       <div class="level-grid">
         <button class="level-option" type="button" data-level="1"><strong>I</strong><br>Calm Sea</button>
-        <button class="level-option" type="button" data-level="2"><strong>II</strong><br>Fog Bank</button>
-        <button class="level-option" type="button" data-level="3"><strong>III</strong><br>Northern Reach</button>
+        <button class="level-option" type="button" data-level="2"><strong>II</strong><br>Northern Reach</button>
       </div>`;
   }
 
@@ -574,6 +854,7 @@ class Game {
   draw() {
     this.drawer.clear('#09202b');
     this.ocean.draw();
+    this.chart.draw(this.selectedLevel);
 
     if (this.state === GameState.PLAYING || this.state === GameState.PAUSED) {
       this.drawer.drawGrid(80);
