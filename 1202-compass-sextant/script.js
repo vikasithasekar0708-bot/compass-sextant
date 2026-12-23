@@ -621,17 +621,7 @@ class NauticalChart {
 
   drawEntities(layout) {
     const c = this.ctx;
-
     c.save();
-    const ship = this.getPoint({ lon: layout.ship.lon, lat: layout.ship.lat });
-    c.save();
-    c.translate(ship.x, ship.y);
-    c.rotate(-0.65);
-    c.beginPath(); c.moveTo(0, -18); c.lineTo(9, 12); c.lineTo(0, 8); c.lineTo(-9, 12); c.closePath();
-    c.fillStyle = 'rgba(239, 220, 164, 0.92)'; c.fill();
-    c.strokeStyle = '#071c27'; c.lineWidth = 2; c.stroke();
-    c.restore();
-    c.fillStyle = 'rgba(232, 211, 158, 0.76)'; c.font = '700 8px Arial'; c.textAlign = 'center'; c.fillText('SHIP', ship.x, ship.y + 29);
 
     const target = this.getPoint({ lon: layout.target.lon, lat: layout.target.lat });
     c.beginPath(); c.arc(target.x, target.y, 18, 0, Math.PI * 2); c.strokeStyle = 'rgba(239, 220, 164, 0.86)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]);
@@ -680,6 +670,7 @@ class Game {
     this.drawer = new CanvasDrawing(this.ctx);
     this.ocean = new OceanEnvironment(this.ctx);
     this.chart = new NauticalChart(this.ctx);
+    this.ship = new NavigationShip(this.ctx, this.chart);
     this.lastTime = 0;
     this.elapsed = 0;
     this.selectedLevel = 1;
@@ -795,6 +786,7 @@ class Game {
   startGame() {
     this.menuPanel?.classList.add('is-hidden');
     this.mainMenu?.classList.add('is-hidden');
+    this.ship.resetForLevel(this.selectedLevel);
     this.state = GameState.PLAYING;
   }
 
@@ -848,6 +840,10 @@ class Game {
 
     this.ocean.update(deltaTime);
 
+    if (this.state === GameState.PLAYING) {
+      this.ship.update(deltaTime, this.input);
+    }
+
     // Foundation only: future gameplay systems will update here.
   }
 
@@ -857,6 +853,7 @@ class Game {
     this.chart.draw(this.selectedLevel);
 
     if (this.state === GameState.PLAYING || this.state === GameState.PAUSED) {
+      this.ship.draw();
       this.drawer.drawGrid(80);
       this.drawer.drawCompassRose(640, 360, 170);
 
@@ -890,6 +887,201 @@ class Game {
     this.menuPanel?.classList.add('is-hidden');
     this.mainMenu?.classList.remove('is-hidden');
     this.state = GameState.MENU;
+  }
+}
+
+class NavigationShip {
+  constructor(context, chart) {
+    this.ctx = context;
+    this.chart = chart;
+    this.position = { x: 240, y: 520 };
+    this.velocity = { x: 0, y: 0 };
+    this.rotation = -0.65;
+    this.targetRotation = this.rotation;
+    this.speed = 0;
+    this.acceleration = 165;
+    this.deceleration = 110;
+    this.maxSpeed = 210;
+    this.turnSpeed = 2.8;
+    this.health = 100;
+    this.radius = 24;
+    this.floatPhase = 0;
+    this.trailParticles = [];
+  }
+
+  resetForLevel(level) {
+    const layout = this.chart.layouts[level] || this.chart.layouts[1];
+    const start = this.chart.getPoint({ lon: layout.ship.lon, lat: layout.ship.lat });
+    this.position.x = start.x;
+    this.position.y = start.y;
+    this.velocity.x = 0;
+    this.velocity.y = 0;
+    this.speed = 0;
+    this.rotation = -0.65;
+    this.targetRotation = this.rotation;
+    this.health = 100;
+    this.trailParticles.length = 0;
+  }
+
+  update(deltaTime, input) {
+    this.floatPhase += deltaTime * 2.2;
+
+    const forward = input.isDown('ArrowUp') || input.isDown('KeyW');
+    const backward = input.isDown('ArrowDown') || input.isDown('KeyS');
+    const left = input.isDown('ArrowLeft') || input.isDown('KeyA');
+    const right = input.isDown('ArrowRight') || input.isDown('KeyD');
+
+    if (left) this.targetRotation -= this.turnSpeed * deltaTime * (0.35 + Math.min(this.speed / this.maxSpeed, 1));
+    if (right) this.targetRotation += this.turnSpeed * deltaTime * (0.35 + Math.min(this.speed / this.maxSpeed, 1));
+
+    const angleDifference = Math.atan2(Math.sin(this.targetRotation - this.rotation), Math.cos(this.targetRotation - this.rotation));
+    this.rotation += angleDifference * Math.min(1, deltaTime * 8);
+
+    if (forward) this.speed += this.acceleration * deltaTime;
+    else if (backward) this.speed -= this.acceleration * 0.72 * deltaTime;
+    else {
+      if (this.speed > 0) this.speed = Math.max(0, this.speed - this.deceleration * deltaTime);
+      if (this.speed < 0) this.speed = Math.min(0, this.speed + this.deceleration * 0.55 * deltaTime);
+    }
+
+    this.speed = Math.max(-this.maxSpeed * 0.35, Math.min(this.maxSpeed, this.speed));
+
+    const desiredX = Math.cos(this.rotation) * this.speed;
+    const desiredY = Math.sin(this.rotation) * this.speed;
+    const response = 1 - Math.exp(-deltaTime * 5);
+    this.velocity.x += (desiredX - this.velocity.x) * response;
+    this.velocity.y += (desiredY - this.velocity.y) * response;
+
+    this.position.x += this.velocity.x * deltaTime;
+    this.position.y += this.velocity.y * deltaTime;
+    this.keepInsideChart();
+    this.updateTrail(deltaTime);
+  }
+
+  keepInsideChart() {
+    const margin = this.chart.margin;
+    const left = margin.left + this.radius;
+    const right = this.chart.width - margin.right - this.radius;
+    const top = margin.top + this.radius;
+    const bottom = this.chart.height - margin.bottom - this.radius;
+
+    if (this.position.x < left) { this.position.x = left; this.velocity.x *= -0.18; this.speed *= 0.6; }
+    if (this.position.x > right) { this.position.x = right; this.velocity.x *= -0.18; this.speed *= 0.6; }
+    if (this.position.y < top) { this.position.y = top; this.velocity.y *= -0.18; this.speed *= 0.6; }
+    if (this.position.y > bottom) { this.position.y = bottom; this.velocity.y *= -0.18; this.speed *= 0.6; }
+  }
+
+  updateTrail(deltaTime) {
+    if (Math.abs(this.speed) > 28) {
+      const rearX = this.position.x - Math.cos(this.rotation) * 25;
+      const rearY = this.position.y - Math.sin(this.rotation) * 25;
+      this.trailParticles.push({
+        x: rearX + (Math.random() - 0.5) * 8,
+        y: rearY + (Math.random() - 0.5) * 8,
+        vx: -Math.cos(this.rotation) * 18 + (Math.random() - 0.5) * 12,
+        vy: -Math.sin(this.rotation) * 18 + (Math.random() - 0.5) * 12,
+        radius: 2 + Math.random() * 3,
+        life: 1,
+        maxLife: 1
+      });
+    }
+
+    for (const particle of this.trailParticles) {
+      particle.x += particle.vx * deltaTime;
+      particle.y += particle.vy * deltaTime;
+      particle.radius += deltaTime * 4;
+      particle.life -= deltaTime * 0.72;
+    }
+    this.trailParticles = this.trailParticles.filter((particle) => particle.life > 0);
+    if (this.trailParticles.length > 90) this.trailParticles.splice(0, this.trailParticles.length - 90);
+  }
+
+  collidesWithCircle(entity) {
+    const dx = this.position.x - entity.x;
+    const dy = this.position.y - entity.y;
+    const radius = entity.radius + this.radius;
+    return dx * dx + dy * dy < radius * radius;
+  }
+
+  getBounds() {
+    return {
+      left: this.position.x - this.radius,
+      right: this.position.x + this.radius,
+      top: this.position.y - this.radius,
+      bottom: this.position.y + this.radius
+    };
+  }
+
+  applyDamage(amount) {
+    this.health = Math.max(0, this.health - amount);
+  }
+
+  draw() {
+    this.drawTrail();
+
+    const bob = Math.sin(this.floatPhase) * 1.8;
+    const c = this.ctx;
+    c.save();
+    c.translate(this.position.x, this.position.y + bob);
+    c.rotate(this.rotation);
+
+    c.save();
+    c.scale(1, 0.42);
+    c.beginPath(); c.ellipse(0, 32, 30, 16, 0, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(142, 210, 205, 0.16)'; c.fill();
+    c.strokeStyle = 'rgba(192, 226, 211, 0.32)'; c.lineWidth = 1.5; c.stroke();
+    c.restore();
+
+    c.beginPath();
+    c.moveTo(-28, -13); c.quadraticCurveTo(-35, 0, -28, 13);
+    c.lineTo(18, 17); c.quadraticCurveTo(31, 10, 34, 0);
+    c.quadraticCurveTo(31, -10, 18, -17); c.closePath();
+    c.fillStyle = '#7a6041'; c.fill();
+    c.strokeStyle = '#d8c18d'; c.lineWidth = 2; c.stroke();
+
+    c.beginPath(); c.moveTo(-21, -11); c.quadraticCurveTo(-27, 0, -21, 11); c.lineTo(14, 13); c.quadraticCurveTo(23, 7, 27, 0); c.quadraticCurveTo(23, -7, 14, -13); c.closePath();
+    c.fillStyle = '#b99b64'; c.fill();
+
+    c.fillStyle = '#5e4b34'; c.fillRect(-10, -9, 23, 18);
+    c.strokeStyle = '#d6bd7e'; c.lineWidth = 1; c.strokeRect(-10, -9, 23, 18);
+
+    c.fillStyle = '#2a4d55'; c.fillRect(-5, -6, 13, 12);
+    c.fillStyle = '#d9d2ad'; c.fillRect(-1, -4, 5, 8);
+
+    c.beginPath(); c.moveTo(8, 0); c.quadraticCurveTo(13, -13, 8, -27); c.quadraticCurveTo(19, -21, 24, -8); c.quadraticCurveTo(18, 0, 8, 0); c.closePath();
+    c.fillStyle = '#ede0ad'; c.fill();
+    c.strokeStyle = '#8e8061'; c.lineWidth = 1.2; c.stroke();
+
+    c.strokeStyle = '#d7c58e'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(7, 0); c.lineTo(7, -33); c.stroke();
+
+    c.beginPath(); c.moveTo(-18, -10); c.lineTo(-28, 0); c.lineTo(-18, 10);
+    c.fillStyle = '#4b3a2c'; c.fill();
+
+    c.beginPath(); c.moveTo(27, 0); c.lineTo(38, -5); c.lineTo(38, 5); c.closePath();
+    c.fillStyle = '#c64b3a'; c.fill();
+
+    c.beginPath(); c.arc(29, -2, 2.8, 0, Math.PI * 2);
+    c.fillStyle = '#d8e8c2'; c.shadowColor = '#d8f0b5'; c.shadowBlur = 8; c.fill(); c.shadowBlur = 0;
+
+    c.beginPath(); c.moveTo(-29, 0); c.lineTo(-40, -6); c.lineTo(-40, 6); c.closePath();
+    c.fillStyle = '#d1ad68'; c.fill();
+
+    c.restore();
+  }
+
+  drawTrail() {
+    const c = this.ctx;
+    c.save();
+    for (const particle of this.trailParticles) {
+      c.beginPath();
+      c.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+      c.fillStyle = `rgba(173, 216, 207, ${Math.max(0, particle.life * 0.32)})`;
+      c.fill();
+      c.strokeStyle = `rgba(211, 231, 220, ${Math.max(0, particle.life * 0.18)})`;
+      c.stroke();
+    }
+    c.restore();
   }
 }
 
